@@ -1,0 +1,131 @@
+@page "/listing/{mode:regex(^(new|edit)$)}"
+@model PassItOn.Pages.Listings.FormModel
+@{
+    bool editing = Model.Editing;
+    ViewData["Title"] = editing ? "Edit listing" : "Sell something";
+    ViewData["Nav"] = "sell";
+    var ms = ViewData.ModelState;
+    string? Err(string key) => ms.ErrorFor(key);
+    string Invalid(string key) => Err(key) != null ? "true" : "false";
+}
+
+<section class="auth">
+    <div class="form-card form-card--wide">
+        <h1>@(editing ? "Edit your listing" : "Pin something up")</h1>
+        <p class="form-card__lead">@(editing ? "Change anything except a sold listing." : "A clear photo and an honest description sell things fastest.")</p>
+
+        @if (!ms.IsValid)
+        {
+            <p class="form-alert" role="alert">Please fix the highlighted fields below.</p>
+        }
+
+        <form method="post" enctype="multipart/form-data" asp-route-mode="@(editing ? "edit" : "new")"
+              asp-route-id="@Model.Existing?.Id">
+            <fieldset class="field">
+                <legend>Photos</legend>
+                <p class="field__hint" id="photos-hint">Up to @Uploads.MaxFiles photos, JPEG, PNG or WebP, 2 MB each. The first one is the cover.</p>
+
+                @if (Model.CurrentPhotos.Count > 0)
+                {
+                    <ul class="photo-list">
+                        @for (int i = 0; i < Model.CurrentPhotos.Count; i++)
+                        {
+                            var p = Model.CurrentPhotos[i];
+                            <li>
+                                <img src="/photo/@p.FileName" alt="Current photo @(i + 1)" width="160" height="120">
+                                <label class="photo-list__remove">
+                                    <input type="checkbox" name="removePhoto" value="@p.Id" checked="@Model.RemovePhoto.Contains(p.Id)">
+                                    Remove
+                                </label>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                <label class="dropzone">
+                    <input class="dropzone__input" id="photos" name="photos" type="file" multiple
+                           accept="image/jpeg,image/png,image/webp" aria-describedby="photos-hint photos-error">
+                    <svg class="icon dropzone__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2.5M12 15V4M7.5 8.5 12 4l4.5 4.5"/></svg>
+                    <span class="dropzone__text">Drop photos here or <span class="dropzone__pick">choose files</span></span>
+                </label>
+                <ul class="photo-previews" aria-live="polite"></ul>
+                <p class="field__error" id="photos-error" data-photo-error hidden="@(Err("photos") == null)">@Err("photos")</p>
+                @if (Model.ReselectPhotos)
+                {
+                    <p class="field__hint">For your safety, browsers forget chosen files when a form comes back. Please choose your new photos again.</p>
+                }
+            </fieldset>
+
+            <div class="field">
+                <label for="title">Title</label>
+                <input class="input" id="title" asp-for="Input.Title" required minlength="5" maxlength="100"
+                       aria-invalid="@Invalid("Input.Title")" aria-describedby="title-error">
+                @if (Err("Input.Title") is string titleError) {<p class="field__error" id="title-error">@titleError</p>}
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label for="price">Price</label>
+                    <div class="input-prefix">
+                        <span aria-hidden="true">Rp</span>
+                        <input class="input" id="price" asp-for="Input.Price" type="number" inputmode="numeric" required
+                               min="0" max="20000000" step="1"
+                               aria-invalid="@Invalid("Input.Price")" aria-describedby="price-hint price-error">
+                    </div>
+                    @if (Err("Input.Price") is string priceError)
+                    {
+                        <p class="field__error" id="price-error">@priceError</p>
+                    }
+                    else
+                    {
+                        <p class="field__hint" id="price-hint">Whole rupiah. 0 means free.</p>
+                    }
+                </div>
+
+                <div class="field">
+                    <label for="categoryId">Category</label>
+                    <select class="input" id="categoryId" asp-for="Input.CategoryId" required
+                            aria-invalid="@Invalid("Input.CategoryId")" aria-describedby="categoryId-error">
+                        <option value="">Choose one</option>
+                        @foreach (var cat in Model.Categories)
+                        {
+                            <option value="@cat.Id">@cat.Name</option>
+                        }
+                    </select>
+                    @if (Err("Input.CategoryId") is string categoryError) {<p class="field__error" id="categoryId-error">@categoryError</p>}
+                </div>
+            </div>
+
+            <fieldset class="field">
+                <legend>Condition</legend>
+                <div class="choice-chips">
+                    @foreach (string c in Listing.Conditions)
+                    {
+                        <label class="choice"><input type="radio" asp-for="Input.ItemCondition" value="@c" id="condition-@c"><span>@Listing.ConditionName(c)</span></label>
+                    }
+                </div>
+                @if (Err("Input.ItemCondition") is string conditionError) {<p class="field__error">@conditionError</p>}
+            </fieldset>
+
+            <div class="field">
+                <label for="description">Description</label>
+                <textarea class="input" id="description" asp-for="Input.Description" rows="6" required minlength="10" maxlength="2000"
+                          placeholder="What is it, how old, anything wrong with it?"
+                          aria-invalid="@Invalid("Input.Description")" aria-describedby="description-error"></textarea>
+                @if (Err("Input.Description") is string descriptionError) {<p class="field__error" id="description-error">@descriptionError</p>}
+            </div>
+
+            <div class="field">
+                <label for="meetupSpot">Meetup spot <span class="field__optional">(optional)</span></label>
+                <input class="input" id="meetupSpot" asp-for="Input.MeetupSpot" maxlength="100"
+                       aria-invalid="@Invalid("Input.MeetupSpot")" aria-describedby="meetupSpot-error">
+                @if (Err("Input.MeetupSpot") is string meetupError) {<p class="field__error" id="meetupSpot-error">@meetupError</p>}
+            </div>
+
+            <div class="form-actions">
+                <a class="btn btn--ghost" href="@(editing ? "/listing?id=" + Model.Existing!.Id : "/")">Cancel</a>
+                <button type="submit" class="btn btn--primary">@(editing ? "Save changes" : "Pin it to the board")</button>
+            </div>
+        </form>
+    </div>
+</section>

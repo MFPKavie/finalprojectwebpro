@@ -1,0 +1,47 @@
+@model Listing
+@{
+    var l = Model;
+    var savedIds = ViewData["SavedIds"] as HashSet<int>;
+}
+<article class="card card--@l.Status">
+    <a class="card__link" href="/listing?id=@l.Id">
+        <div class="card__photo">
+            @if (l.CoverPhoto != null)
+            {
+                <img src="/photo/@l.CoverPhoto" alt="Photo of @l.Title" width="400" height="300" loading="lazy">
+            }
+            else
+            {
+                <img class="card__placeholder" src="~/img/placeholder.svg" alt="" width="400" height="300" loading="lazy">
+            }
+            @if (l.Status != "available")
+            {
+                <span class="ribbon ribbon--@l.Status">@l.StatusLabel</span>
+            }
+        </div>
+        <div class="card__body">
+            <h3 class="card__title">@l.Title</h3>
+            <p class="card__meta">
+                <span class="chip chip--@l.ItemCondition">@l.ConditionLabel</span>
+                <span class="card__category">@l.CategoryName</span>
+            </p>
+            <p class="card__seller">by @l.SellerName</p>
+            <p class="card__price">@if (l.Price == 0) {<text>FREE</text>} else {<small>Rp</small> @l.PriceNumber}</p>
+        </div>
+    </a>
+
+    @* the heart sits outside the card link: a button inside a link is not allowed *@
+    @if (!User.LoggedIn())
+    {
+        <button type="button" class="heart" data-login aria-label="Log in to save @l.Title">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.3 4.5c-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>
+        </button>
+    }
+    else if (User.Id() != l.SellerId)
+    {
+        <button type="button" class="heart" data-listing="@l.Id"
+                aria-pressed="@(savedIds?.Contains(l.Id) == true ? "true" : "false")" aria-label="Save @l.Title">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.3 4.5c-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>
+        </button>
+    }
+</article>

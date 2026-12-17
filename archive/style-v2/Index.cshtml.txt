@@ -1,0 +1,191 @@
+@page "/listings"
+@model IndexModel
+@{
+    ViewData["Title"] = Model.Home ? "" : "Browse";
+    ViewData["Nav"] = "home";
+    var f = Model.Filter;
+}
+
+@if (Model.Home)
+{
+    <section class="hero">
+        <div class="hero__copy">
+            <h1 class="hero__title">Your senior's stuff, your new stuff</h1>
+            <p class="hero__lead">Buy and sell used things with other students</p>
+
+            <form class="searchbar" action="/listings" method="get" role="search">
+                <label class="visually-hidden" for="q">Search listings</label>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+                <input id="q" name="q" type="search" maxlength="100" placeholder="Search">
+                <button type="submit" class="btn btn--primary">Search</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="categories" aria-labelledby="cat-title">
+        <h2 id="cat-title" class="section-title">Browse @Model.Categories.Count categories</h2>
+        <ul class="paper-tabs">
+            @foreach (var cat in Model.Categories)
+            {
+                <li><a class="paper-tab" href="/listings?category=@Uri.EscapeDataString(cat.Slug)">@cat.Name</a></li>
+            }
+        </ul>
+    </section>
+}
+else
+{
+    <form class="filters" action="/listings" method="get" role="search" aria-label="Search and filter">
+        <div class="filters__search">
+            <label class="visually-hidden" for="f-q">Keyword</label>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+            <input class="input" id="f-q" name="q" type="search" maxlength="100"
+                   placeholder="Search titles and descriptions" value="@f.Q">
+        </div>
+        <div class="filters__field">
+            <label for="f-category">Category</label>
+            <select class="input" id="f-category" name="category">
+                <option value="">All</option>
+                @foreach (var cat in Model.Categories)
+                {
+                    <option value="@cat.Slug" selected="@(f.Category == cat.Slug)">@cat.Name</option>
+                }
+            </select>
+        </div>
+        <div class="filters__field">
+            <label for="f-condition">Condition</label>
+            <select class="input" id="f-condition" name="condition">
+                <option value="">Any</option>
+                @foreach (string c in Listing.Conditions)
+                {
+                    <option value="@c" selected="@(f.Condition == c)">@Listing.ConditionName(c)</option>
+                }
+            </select>
+        </div>
+        <fieldset class="filters__field filters__price">
+            <legend>Price (Rp)</legend>
+            <div class="filters__range">
+                <input class="input" name="min" type="number" inputmode="numeric" min="0" max="20000000" step="1"
+                       placeholder="Min" aria-label="Minimum price in rupiah" value="@f.MinPrice">
+                <span aria-hidden="true">&ndash;</span>
+                <input class="input" name="max" type="number" inputmode="numeric" min="0" max="20000000" step="1"
+                       placeholder="Max" aria-label="Maximum price in rupiah" value="@f.MaxPrice">
+            </div>
+        </fieldset>
+        <div class="filters__field">
+            <label for="f-sort">Sort by</label>
+            <select class="input" id="f-sort" name="sort">
+                <option value="newest" selected="@(f.Sort == "newest")">Newest first</option>
+                <option value="price_asc" selected="@(f.Sort == "price_asc")">Price: low to high</option>
+                <option value="price_desc" selected="@(f.Sort == "price_desc")">Price: high to low</option>
+            </select>
+        </div>
+        <div class="filters__actions">
+            @if (f.Active || f.Sort != "newest")
+            {
+                <a class="btn btn--ghost" href="/listings">Clear</a>
+            }
+            <button type="submit" class="btn btn--primary">Apply</button>
+        </div>
+    </form>
+}
+
+<section class="board" aria-labelledby="board-title">
+    <div class="board__head">
+        @if (Model.Home)
+        {
+            <h2 id="board-title" class="section-title">Fresh on the board</h2>
+        }
+        else if (f.Q != "")
+        {
+            <h1 id="board-title" class="section-title">Results for &ldquo;@f.Q&rdquo;</h1>
+        }
+        else if (f.Active)
+        {
+            <h1 id="board-title" class="section-title">Filtered listings</h1>
+        }
+        else
+        {
+            <h1 id="board-title" class="section-title">Everything on the board</h1>
+        }
+        <p class="board__count">@Model.Total@(Model.Total == 1 ? " listing" : " listings")</p>
+    </div>
+
+    @if (Model.Listings.Count == 0 && f.Active)
+    {
+        <div class="empty-state">
+            <svg class="empty-state__doodle" viewBox="0 0 120 100" aria-hidden="true">
+                <circle cx="54" cy="46" r="20"/>
+                <path d="m69 61 18 18M46 40l16 12M62 40 46 52"/>
+            </svg>
+            <h2>No flyers match that</h2>
+            <p>Try fewer filters, a wider price range or a different word.</p>
+            <a class="btn btn--primary" href="/listings">Clear filters</a>
+        </div>
+    }
+    else if (Model.Listings.Count == 0)
+    {
+        <div class="empty-state">
+            <svg class="empty-state__doodle" viewBox="0 0 120 100" aria-hidden="true">
+                <path d="M28 24h64v58H28z" stroke-dasharray="6 6"/>
+                <path d="M46 52h28M60 38v28"/>
+                <circle class="pin" cx="60" cy="22" r="6"/>
+            </svg>
+            <h2>Nothing pinned up yet</h2>
+            <p>Be the first: clear out your shelf and pass something on.</p>
+            <a class="btn btn--primary" href="/listing/new">Sell something</a>
+        </div>
+    }
+    else
+    {
+        <div class="grid">
+            @foreach (var l in Model.Listings)
+            {
+                <partial name="_ListingCard" model="l" />
+            }
+        </div>
+
+        @if (Model.Pages > 1)
+        {
+            <nav class="pager" aria-label="Pages">
+                @if (Model.PageNo > 1)
+                {
+                    <a class="btn btn--ghost" rel="prev" href="/listings?@(Model.FilterQuery())page=@(Model.PageNo - 1)">&larr; Previous</a>
+                }
+                else
+                {
+                    <span class="btn btn--ghost" aria-disabled="true">&larr; Previous</span>
+                }
+                <span class="pager__info">Page @Model.PageNo of @Model.Pages</span>
+                @if (Model.PageNo < Model.Pages)
+                {
+                    <a class="btn btn--ghost" rel="next" href="/listings?@(Model.FilterQuery())page=@(Model.PageNo + 1)">Next &rarr;</a>
+                }
+                else
+                {
+                    <span class="btn btn--ghost" aria-disabled="true">Next &rarr;</span>
+                }
+            </nav>
+        }
+    }
+</section>
+
+@if (Model.Home)
+{
+    <section class="how" aria-labelledby="how-title">
+        <h2 id="how-title" class="section-title">How it works</h2>
+        <ol class="notes">
+            <li class="note">
+                <h3>Pin it up</h3>
+                <p>Add up to four photos, a price in rupiah and a meetup spot on campus.</p>
+            </li>
+            <li class="note">
+                <h3>Pick an offer</h3>
+                <p>Buyers send an offer with a short message. Accept the one that suits you.</p>
+            </li>
+            <li class="note">
+                <h3>Meet and hand over</h3>
+                <p>Mark it sold after the meetup, and the buyer can leave you a review.</p>
+            </li>
+        </ol>
+    </section>
+}

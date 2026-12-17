@@ -1,0 +1,128 @@
+@page "/offers"
+@model OffersModel
+@{
+    ViewData["Title"] = "Offers";
+    ViewData["Nav"] = "offers";
+    bool received = Model.Received;
+}
+
+<h1 class="section-title">Offers</h1>
+
+<nav class="tabs" aria-label="Offer lists">
+    <a href="/offers?tab=received" aria-current="@(received ? "page" : "false")">
+        Received@if (Model.ReceivedPending > 0) {<text> </text><span class="tabs__count">@Model.ReceivedPending</span>}
+    </a>
+    <a href="/offers?tab=sent" aria-current="@(received ? "false" : "page")">
+        Sent@if (Model.SentPending > 0) {<text> </text><span class="tabs__count">@Model.SentPending</span>}
+    </a>
+</nav>
+
+@if (Model.List.Count == 0)
+{
+    <div class="empty-state">
+        <svg class="empty-state__doodle" viewBox="0 0 120 100" aria-hidden="true">
+            <path d="M26 30h68v44H26z"/>
+            <path d="m26 30 34 26 34-26"/>
+            <circle class="pin" cx="60" cy="24" r="6"/>
+        </svg>
+        @if (received)
+        {
+            <h2>No offers on your things yet</h2>
+            <p>When someone makes an offer on one of your listings, it lands here.</p>
+            <a class="btn btn--primary" href="/listing/new">Sell something</a>
+        }
+        else
+        {
+            <h2>You haven't made any offers</h2>
+            <p>Found something you like? Make an offer from its page.</p>
+            <a class="btn btn--primary" href="/listings">Browse the board</a>
+        }
+    </div>
+}
+else
+{
+    <ul class="offer-list">
+        @foreach (var o in Model.List)
+        {
+            <li class="offer-row offer-row--@o.Status">
+                <a class="offer-row__thumb" href="/listing?id=@o.ListingId" tabindex="-1" aria-hidden="true">
+                    @if (o.CoverPhoto != null)
+                    {
+                        <img src="/photo/@o.CoverPhoto" alt="" width="120" height="90">
+                    }
+                    else
+                    {
+                        <img class="card__placeholder" src="~/img/placeholder.svg" alt="" width="120" height="90">
+                    }
+                </a>
+
+                <div class="offer-row__main">
+                    <p class="offer-row__title">
+                        <a href="/listing?id=@o.ListingId">@o.ListingTitle</a>
+                        <span class="offer-row__asking">asking @o.ListingPriceText</span>
+                    </p>
+                    <p class="offer-row__who">
+                        @(received ? "from " + o.BuyerName : "to " + o.SellerName)
+                        &middot; @o.CreatedText
+                    </p>
+                    @if (!string.IsNullOrEmpty(o.Message))
+                    {
+                        <p class="offer-row__msg">&ldquo;@o.Message&rdquo;</p>
+                    }
+                    @if (o.Status == "accepted")
+                    {
+                        string? lineId = received ? o.BuyerLineId : o.SellerLineId;
+                        <p class="contact-line">
+                            @if (!string.IsNullOrEmpty(lineId))
+                            {
+                                <text>Contact @(received ? o.BuyerName : o.SellerName) on LINE: <strong>@lineId</strong></text>
+                            }
+                            else
+                            {
+                                <text>Agree on a time to meet and hand it over.</text>
+                            }
+                        </p>
+                    }
+                </div>
+
+                <div class="offer-row__side">
+                    <span class="offer-row__amount">@o.AmountText</span>
+                    <span class="chip chip--offer-@o.Status">@o.StatusLabel</span>
+
+                    @if (!received && o.Status == "accepted" && o.ListingStatus == "sold")
+                    {
+                        <a class="btn btn--ghost btn--sm" href="/review/new?listingId=@o.ListingId">Review seller</a>
+                    }
+
+                    @if (o.Status == "pending")
+                    {
+                        <div class="offer-row__actions">
+                            @if (received && o.ListingStatus == "available")
+                            {
+                                <form method="post" asp-page-handler="Accept" asp-route-offerId="@o.Id"
+                                      data-confirm="Accept @o.AmountText from @o.BuyerName? Other pending offers on this item will be declined and it becomes reserved.">
+                                    <button type="submit" class="btn btn--primary btn--sm">Accept</button>
+                                </form>
+                                <form method="post" asp-page-handler="Decline" asp-route-offerId="@o.Id">
+                                    <button type="submit" class="btn btn--ghost btn--sm">Decline</button>
+                                </form>
+                            }
+                            else if (received)
+                            {
+                                <span class="offer-row__note">Listing is @o.ListingStatus</span>
+                            }
+                            else
+                            {
+                                <a class="btn btn--ghost btn--sm" href="/listing?id=@o.ListingId#offer">Edit</a>
+                                <form method="post" asp-page-handler="Withdraw" asp-route-offerId="@o.Id" asp-route-from="inbox"
+                                      data-confirm="Withdraw your offer?">
+                                    <button type="submit" class="btn btn--danger btn--sm">Withdraw</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+}

@@ -1,0 +1,44 @@
+@page "/admin/categories"
+@model PassItOn.Pages.Admin.CategoriesModel
+@{
+    ViewData["Title"] = "Categories";
+    ViewData["Nav"] = "admin";
+}
+<partial name="_AdminTabs" />
+
+<form class="panel add-category" method="post" asp-page-handler="Add">
+    <label for="new-name">New category</label>
+    <div class="add-category__row">
+        <input class="input" id="new-name" name="name" required minlength="2" maxlength="50">
+        <button type="submit" class="btn btn--primary">Add</button>
+    </div>
+</form>
+
+<div class="panel">
+    <table class="data-table category-table">
+        <thead>
+            <tr><th scope="col">Name</th><th scope="col">Slug</th><th scope="col" class="num">Listings</th><th scope="col"><span class="visually-hidden">Delete</span></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var cat in Model.Categories)
+            {
+                <tr>
+                    <td>
+                        <form class="rename-form" method="post" asp-page-handler="Rename" asp-route-id="@cat.Id">
+                            <label class="visually-hidden" for="name-@cat.Id">Name of @cat.Name</label>
+                            <input class="input" id="name-@cat.Id" name="name" required minlength="2" maxlength="50" value="@cat.Name">
+                            <button type="submit" class="btn btn--ghost btn--sm">Rename</button>
+                        </form>
+                    </td>
+                    <td class="data-table__sub">@cat.Slug</td>
+                    <td class="num">@cat.ListingCount</td>
+                    <td class="num">
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@cat.Id" data-confirm="Delete the category “@cat.Name”?">
+                            <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

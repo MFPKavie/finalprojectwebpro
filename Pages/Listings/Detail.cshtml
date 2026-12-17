@@ -1,0 +1,274 @@
+@page "/listing"
+@model PassItOn.Pages.Listings.DetailModel
+@{
+    var listing = Model.Listing;
+    var myOffer = Model.MyOffer;
+    ViewData["Title"] = listing.Title;
+    bool loggedIn = User.LoggedIn();
+    bool mine = loggedIn && User.Id() == listing.SellerId;
+    string? amountError = ViewData.ModelState.ErrorFor("Offer.Amount");
+    string? messageError = ViewData.ModelState.ErrorFor("Offer.Message");
+}
+
+<p class="crumbs">
+    <a href="/listings">All listings</a>
+    <span aria-hidden="true">/</span>
+    <a href="/listings?category=@Uri.EscapeDataString(listing.CategorySlug)">@listing.CategoryName</a>
+</p>
+
+<article class="detail detail--@listing.Status">
+    <div class="gallery">
+        <div class="gallery__main">
+            @if (Model.Photos.Count > 0)
+            {
+                <img id="gallery-main" src="/photo/@Model.Photos[0].FileName" alt="Photo 1 of @listing.Title" width="800" height="600">
+            }
+            else
+            {
+                <img class="card__placeholder" src="~/img/placeholder.svg" alt="No photo yet" width="800" height="600">
+            }
+            @if (listing.Status != "available")
+            {
+                <span class="ribbon ribbon--lg ribbon--@listing.Status">@listing.StatusLabel</span>
+            }
+        </div>
+        @if (Model.Photos.Count > 1)
+        {
+            <ul class="gallery__thumbs">
+                @for (int i = 0; i < Model.Photos.Count; i++)
+                {
+                    var p = Model.Photos[i];
+                    <li>
+                        <button type="button" class="gallery__thumb" aria-pressed="@(i == 0 ? "true" : "false")"
+                                data-src="/photo/@p.FileName" data-alt="Photo @(i + 1) of @listing.Title">
+                            <img src="/photo/@p.FileName" alt="Show photo @(i + 1)" width="96" height="72">
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="detail__info">
+        <h1 class="detail__title">@listing.Title</h1>
+
+        <div class="detail__pricing">
+            <span class="sticker sticker--lg">@if (listing.Price == 0) {<text>FREE</text>} else {<small class="sticker__cur">Rp</small>@listing.PriceNumber}</span>
+            <span class="status status--@listing.Status">@listing.StatusLabel</span>
+            <span class="save">
+                @if (!loggedIn)
+                {
+                    <button type="button" class="heart heart--inline" data-login aria-label="Log in to save this listing">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.3 4.5c-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>
+                    </button>
+                }
+                else if (!mine)
+                {
+                    <button type="button" class="heart heart--inline" data-listing="@listing.Id"
+                            aria-pressed="@(Model.Saved ? "true" : "false")" aria-label="Save to wishlist">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.3 4.5c-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>
+                    </button>
+                }
+                <span><span data-save-count="@listing.Id">@Model.SaveCount</span> saved</span>
+            </span>
+        </div>
+
+        <dl class="facts">
+            <div><dt>Condition</dt><dd><span class="chip chip--@listing.ItemCondition">@listing.ConditionLabel</span></dd></div>
+            <div><dt>Category</dt><dd>@listing.CategoryName</dd></div>
+            @if (!string.IsNullOrEmpty(listing.MeetupSpot))
+            {
+                <div><dt>Meet at</dt><dd>@listing.MeetupSpot</dd></div>
+            }
+            <div><dt>Posted</dt><dd>@listing.PostedText</dd></div>
+        </dl>
+
+        <div class="detail__desc">@listing.Description</div>
+
+        <section class="seller-card" aria-label="Seller">
+            @if (listing.SellerAvatar != null)
+            {
+                <img class="avatar" src="/photo/@listing.SellerAvatar" alt="" width="48" height="48">
+            }
+            else
+            {
+                <span class="avatar" aria-hidden="true">@listing.SellerInitial</span>
+            }
+            <div>
+                <p class="seller-card__name"><a href="/seller?id=@listing.SellerId">@listing.SellerName</a></p>
+                <p class="seller-card__meta">
+                    @if (!string.IsNullOrEmpty(listing.SellerFaculty)) {<text>@listing.SellerFaculty &middot; </text>}
+                    on Pass It On since @listing.SellerSinceText
+                </p>
+            </div>
+        </section>
+
+        <div class="detail__actions">
+            @if (mine)
+            {
+                <section class="owner-panel" aria-labelledby="owner-title">
+                    <h2 id="owner-title" class="owner-panel__title">This is your listing</h2>
+                    @if (listing.Status == "sold")
+                    {
+                        <p class="owner-panel__text">It's sold, so it can no longer be edited or deleted.</p>
+                    }
+                    else
+                    {
+                        @if (Model.PendingOffers > 0)
+                        {
+                            <p class="owner-panel__text">
+                                <a href="/offers?tab=received">@Model.PendingOffers@(Model.PendingOffers == 1 ? " offer is" : " offers are") waiting for your answer</a>
+                            </p>
+                        }
+                        <div class="owner-panel__buttons">
+                            @if (listing.Status == "available")
+                            {
+                                <form method="post" asp-page-handler="Status" asp-route-id="@listing.Id">
+                                    <input type="hidden" name="to" value="reserved">
+                                    <button type="submit" class="btn btn--ghost">Mark as reserved</button>
+                                </form>
+                            }
+                            @if (listing.Status == "reserved")
+                            {
+                                <form method="post" asp-page-handler="Status" asp-route-id="@listing.Id">
+                                    <input type="hidden" name="to" value="sold">
+                                    <button type="submit" class="btn btn--primary">Mark as sold</button>
+                                </form>
+                                <form method="post" asp-page-handler="Status" asp-route-id="@listing.Id"
+                                      data-confirm="Put it back on the board? The accepted offer will be declined.">
+                                    <input type="hidden" name="to" value="available">
+                                    <button type="submit" class="btn btn--ghost">Back to available</button>
+                                </form>
+                            }
+                            <a class="btn btn--ghost" href="/listing/edit?id=@listing.Id">Edit</a>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@listing.Id"
+                                  data-confirm="Take this listing off the board for good? This can't be undone.">
+                                <button type="submit" class="btn btn--danger">Delete</button>
+                            </form>
+                        </div>
+                    }
+                </section>
+            }
+            else if (myOffer?.Status == "accepted")
+            {
+                <section class="offer-box offer-box--accepted">
+                    @if (listing.Status == "sold")
+                    {
+                        <h2 class="offer-box__title">You bought this</h2>
+                        <p>You paid <strong>@myOffer.AmountText</strong> to @listing.SellerName.</p>
+                        @if (Model.CanReview && Model.MyReview == null)
+                        {
+                            <a class="btn btn--primary btn--block" href="/review/new?listingId=@listing.Id">Review the seller</a>
+                        }
+                        else if (Model.MyReview != null)
+                        {
+                            <a class="btn btn--ghost btn--block" href="/review/edit?id=@Model.MyReview.Id">Edit your review</a>
+                        }
+                    }
+                    else
+                    {
+                        <h2 class="offer-box__title">Your offer was accepted</h2>
+                        <p>You offered <strong>@myOffer.AmountText</strong> and @listing.SellerName said yes.
+                            @if (!string.IsNullOrEmpty(listing.MeetupSpot)) {<text>Meet at @listing.MeetupSpot.</text>}</p>
+                        @if (!string.IsNullOrEmpty(myOffer.SellerLineId))
+                        {
+                            <p class="contact-line">LINE ID: <strong>@myOffer.SellerLineId</strong></p>
+                        }
+                    }
+                </section>
+            }
+            else if (listing.Status == "sold")
+            {
+                <p class="note-line">This item has been sold.</p>
+            }
+            else if (listing.Status == "reserved")
+            {
+                <p class="note-line">Reserved: the seller has accepted an offer.</p>
+            }
+            else if (!loggedIn)
+            {
+                <a class="btn btn--primary btn--block" href="/login?next=@Uri.EscapeDataString("/listing?id=" + listing.Id)">Log in to make an offer</a>
+            }
+            else
+            {
+                bool pending = myOffer?.Status == "pending";
+                <section class="offer-box" id="offer" aria-labelledby="offer-title">
+                    <h2 id="offer-title" class="offer-box__title">@(pending ? "Your offer" : "Make an offer")</h2>
+                    @if (pending)
+                    {
+                        <p class="offer-box__status"><span class="chip chip--offer-pending">Pending</span>
+                            You offered <strong>@myOffer!.AmountText</strong>. The seller hasn't answered yet.</p>
+                    }
+                    else if (myOffer?.Status == "declined")
+                    {
+                        <p class="offer-box__status">Your last offer of @myOffer.AmountText was declined. You can try a new one.</p>
+                    }
+                    else if (myOffer?.Status == "withdrawn")
+                    {
+                        <p class="offer-box__status">You withdrew your last offer. You can make a new one.</p>
+                    }
+
+                    <form method="post" asp-page-handler="Offer" asp-route-id="@listing.Id"
+                          asp-route-offerId="@(pending ? myOffer!.Id : (int?)null)">
+                        <div class="field">
+                            <label for="amount">Your offer</label>
+                            <div class="input-prefix">
+                                <span aria-hidden="true">Rp</span>
+                                <input class="input" id="amount" asp-for="Offer.Amount" type="number" inputmode="numeric"
+                                       required min="1" max="20000000" step="1"
+                                       aria-invalid="@(amountError != null ? "true" : "false")" aria-describedby="amount-error">
+                            </div>
+                            @if (amountError != null) {<p class="field__error" id="amount-error">@amountError</p>}
+                        </div>
+                        <div class="field">
+                            <label for="message">Message <span class="field__optional">(optional)</span></label>
+                            <textarea class="input offer-box__message" id="message" asp-for="Offer.Message" rows="3" maxlength="300"
+                                      aria-invalid="@(messageError != null ? "true" : "false")" aria-describedby="message-error"></textarea>
+                            @if (messageError != null) {<p class="field__error" id="message-error">@messageError</p>}
+                        </div>
+                        <button type="submit" class="btn btn--primary btn--block">@(pending ? "Update offer" : "Send offer")</button>
+                    </form>
+
+                    @if (pending)
+                    {
+                        <form class="offer-box__withdraw" method="post" asp-page="/Offers" asp-page-handler="Withdraw"
+                              asp-route-offerId="@myOffer!.Id" data-confirm="Withdraw your offer?">
+                            <button type="submit" class="btn btn--danger btn--block">Withdraw offer</button>
+                        </form>
+                    }
+                </section>
+            }
+        </div>
+        @if (loggedIn && !mine)
+        {
+            <details class="report">
+                <summary>Report this listing</summary>
+                <form method="post" asp-page-handler="Report" asp-route-id="@listing.Id">
+                    <div class="field">
+                        <label for="reason">What is wrong with it?</label>
+                        <textarea class="input" id="reason" name="reason" rows="3" required minlength="5" maxlength="300"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn--ghost btn--sm">Send report</button>
+                </form>
+            </details>
+        }
+
+        @if (Model.Reviews.Count > 0)
+        {
+            <section class="reviews" aria-labelledby="reviews-title">
+                <h2 id="reviews-title" class="reviews__title">Buyer's review</h2>
+                @foreach (var r in Model.Reviews)
+                {
+                    <figure class="review">
+                        <p class="stars" role="img" aria-label="@r.Rating out of 5 stars">@r.Stars</p>
+                        @if (!string.IsNullOrEmpty(r.Comment))
+                        {
+                            <blockquote class="review__text">@r.Comment</blockquote>
+                        }
+                        <figcaption class="review__by">@r.ReviewerName &middot; @r.CreatedText</figcaption>
+                    </figure>
+                }
+            </section>
+        }
+    </div>
+</article>

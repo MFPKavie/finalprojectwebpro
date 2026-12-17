@@ -1,0 +1,97 @@
+@page "/profile"
+@model ProfileModel
+@{
+    ViewData["Title"] = "Your profile";
+    ViewData["Nav"] = "me";
+    var profile = Model.Profile;
+    var ms = ViewData.ModelState;
+    string? avatarError = ms.ErrorFor("avatar");
+    string? nameError = ms.ErrorFor("Input.Name");
+    string? facultyError = ms.ErrorFor("Input.Faculty");
+    string? lineError = ms.ErrorFor("Input.LineId");
+}
+
+<section class="auth">
+    <div class="form-card form-card--wide">
+        <h1>Your profile</h1>
+        <p class="form-card__lead">Logged in as <strong>@profile.Email</strong>.</p>
+
+        <ul class="quick-links">
+            <li><a href="/seller?id=@profile.Id">Your public seller page</a></li>
+            <li><a href="/dashboard">Dashboard</a></li>
+            @if (profile.IsAdmin) {<li><a href="/admin/reports">Admin</a></li>}
+        </ul>
+
+        @if (!ms.IsValid)
+        {
+            <p class="form-alert" role="alert">Please fix the highlighted fields below.</p>
+        }
+
+        <form method="post" asp-page="/Profile" enctype="multipart/form-data">
+            <fieldset class="field">
+                <legend>Photo</legend>
+                <div class="avatar-edit">
+                    @if (profile.Avatar != null)
+                    {
+                        <img class="avatar avatar--lg" src="/photo/@profile.Avatar" alt="Your current photo" width="88" height="88">
+                    }
+                    else
+                    {
+                        <span class="avatar avatar--lg" aria-hidden="true">@profile.Initial</span>
+                    }
+                    <div class="avatar-edit__controls">
+                        <label class="btn btn--ghost btn--sm avatar-edit__pick">
+                            Choose a new photo
+                            <input class="dropzone__input" type="file" name="avatar" accept="image/jpeg,image/png,image/webp"
+                                   aria-describedby="avatar-hint avatar-error">
+                        </label>
+                        @if (profile.Avatar != null)
+                        {
+                            <label class="photo-list__remove"><input type="checkbox" name="RemoveAvatar" value="true"> Remove my photo</label>
+                        }
+                        <p class="field__hint" id="avatar-hint">JPEG, PNG or WebP, 2 MB at most.</p>
+                    </div>
+                </div>
+                @if (avatarError != null) {<p class="field__error" id="avatar-error">@avatarError</p>}
+            </fieldset>
+
+            <div class="field">
+                <label for="name">Full name</label>
+                <input class="input" id="name" asp-for="Input.Name" autocomplete="name" required minlength="2" maxlength="80"
+                       aria-invalid="@(nameError != null ? "true" : "false")" aria-describedby="name-error">
+                @if (nameError != null) {<p class="field__error" id="name-error">@nameError</p>}
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label for="faculty">Faculty <span class="field__optional">(optional)</span></label>
+                    <input class="input" id="faculty" asp-for="Input.Faculty" maxlength="80"
+                           aria-invalid="@(facultyError != null ? "true" : "false")" aria-describedby="faculty-error">
+                    @if (facultyError != null) {<p class="field__error" id="faculty-error">@facultyError</p>}
+                </div>
+                <div class="field">
+                    <label for="lineId">LINE ID <span class="field__optional">(optional)</span></label>
+                    <input class="input" id="lineId" asp-for="Input.LineId" maxlength="40" pattern="[A-Za-z0-9._\-]{0,40}"
+                           aria-invalid="@(lineError != null ? "true" : "false")"
+                           aria-describedby="@(lineError != null ? "lineId-error" : "lineId-hint")">
+                    @if (lineError != null)
+                    {
+                        <p class="field__error" id="lineId-error">@lineError</p>
+                    }
+                    else
+                    {
+                        <p class="field__hint" id="lineId-hint">Only shown to the other person once an offer is accepted.</p>
+                    }
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary">Save profile</button>
+            </div>
+        </form>
+
+        <form class="review-delete" method="post" asp-page="/Logout">
+            <button type="submit" class="btn btn--ghost btn--sm">Log out</button>
+        </form>
+    </div>
+</section>

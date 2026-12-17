@@ -1,0 +1,54 @@
+@page "/admin/reports"
+@model PassItOn.Pages.Admin.ReportsModel
+@{
+    ViewData["Title"] = "Reports";
+    ViewData["Nav"] = "admin";
+}
+<partial name="_AdminTabs" />
+
+@if (Model.Reports.Count == 0)
+{
+    <div class="empty-state">
+        <svg class="empty-state__doodle" viewBox="0 0 120 100" aria-hidden="true">
+            <path d="M30 24h60v58H30z"/>
+            <path d="m44 54 10 10 22-22"/>
+            <circle class="pin" cx="60" cy="22" r="6"/>
+        </svg>
+        <h2>All clear</h2>
+        <p>Nobody has reported a listing. When someone does, it shows up here.</p>
+    </div>
+}
+else
+{
+    <ul class="offer-list">
+        @foreach (var r in Model.Reports)
+        {
+            string look = r.Status == "open" ? "pending" : "declined";
+            <li class="offer-row admin-row offer-row--@look">
+                <div class="offer-row__main">
+                    <p class="offer-row__title">
+                        <a href="/listing?id=@r.ListingId">@r.ListingTitle</a>
+                        <span class="offer-row__asking">by @r.SellerName &middot; @r.ListingStatus</span>
+                    </p>
+                    <p class="offer-row__who">reported by @r.ReporterName &middot; @r.CreatedText</p>
+                    <p class="offer-row__msg">&ldquo;@r.Reason&rdquo;</p>
+                </div>
+                <div class="offer-row__side">
+                    <span class="chip chip--offer-@look">@r.StatusLabel</span>
+                    @if (r.Status == "open")
+                    {
+                        <div class="offer-row__actions">
+                            <form method="post" asp-page-handler="Dismiss" asp-route-id="@r.Id">
+                                <button type="submit" class="btn btn--ghost btn--sm">Dismiss</button>
+                            </form>
+                            <form method="post" asp-page-handler="Remove" asp-route-id="@r.Id"
+                                  data-confirm="Remove “@r.ListingTitle” from the board for good?">
+                                <button type="submit" class="btn btn--danger btn--sm">Remove listing</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+}

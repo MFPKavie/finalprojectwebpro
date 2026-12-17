@@ -1,0 +1,38 @@
+@page "/login"
+@model LoginModel
+@{
+    ViewData["Title"] = "Log in";
+    ViewData["Nav"] = "me";
+}
+
+<section class="auth">
+    <div class="form-card">
+        <h1>Welcome back</h1>
+        <p class="form-card__lead">Log in to sell, make offers and save things you like.</p>
+
+        @if (Model.Error != null)
+        {
+            <p class="form-alert" role="alert">@Model.Error</p>
+        }
+
+        <form method="post" asp-page="/Login">
+            <input type="hidden" asp-for="Next">
+
+            <div class="field">
+                <label for="email">Email</label>
+                <input class="input" id="email" asp-for="Email" type="email" autocomplete="username"
+                       required maxlength="120">
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <input class="input" id="password" name="Password" type="password"
+                       autocomplete="current-password" required maxlength="128">
+            </div>
+
+            <button type="submit" class="btn btn--primary btn--block">Log in</button>
+        </form>
+
+        <p class="form-card__switch">New here? <a href="/register">Create an account</a></p>
+    </div>
+</section>

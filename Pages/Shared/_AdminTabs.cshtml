@@ -1,0 +1,11 @@
+@{
+    string tab = ViewData["AdminTab"] as string ?? "";
+    int openReports = ViewData["OpenReports"] as int? ?? 0;
+}
+<h1 class="section-title">Admin</h1>
+<nav class="tabs" aria-label="Admin pages">
+    <a href="/admin/reports" aria-current="@(tab == "reports" ? "page" : "false")">
+        Reports@if (openReports > 0) {<text> </text><span class="tabs__count">@openReports</span>}
+    </a>
+    <a href="/admin/categories" aria-current="@(tab == "categories" ? "page" : "false")">Categories</a>
+</nav>

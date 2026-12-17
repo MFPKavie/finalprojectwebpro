@@ -1,0 +1,58 @@
+@page "/review/{mode:regex(^(new|edit)$)}"
+@model ReviewModel
+@{
+    bool editing = Model.Existing != null;
+    ViewData["Title"] = editing ? "Edit review" : "Review the seller";
+    var listing = Model.Listing;
+    string? ratingError = ViewData.ModelState.ErrorFor("Input.Rating");
+    string? commentError = ViewData.ModelState.ErrorFor("Input.Comment");
+}
+
+<section class="auth">
+    <div class="form-card">
+        <h1>@(editing ? "Edit your review" : "How did it go?")</h1>
+        <p class="form-card__lead">
+            You bought <a href="/listing?id=@listing.Id">@listing.Title</a>
+            from @listing.SellerName.
+        </p>
+
+        <form method="post" asp-route-mode="@(editing ? "edit" : "new")"
+              asp-route-id="@Model.Existing?.Id" asp-route-listingId="@(editing ? (int?)null : listing.Id)">
+            <fieldset class="field">
+                <legend>Rating</legend>
+                <div class="stars-input">
+                    @for (int star = 5; star >= 1; star--)
+                    {
+                        string label = star + (star == 1 ? " star" : " stars");
+                        <input type="radio" id="star@(star)" asp-for="Input.Rating" value="@star">
+                        <label for="star@(star)" title="@label">
+                            <span aria-hidden="true">&#9733;</span><span class="visually-hidden">@label</span>
+                        </label>
+                    }
+                </div>
+                @if (ratingError != null) {<p class="field__error">@ratingError</p>}
+            </fieldset>
+
+            <div class="field">
+                <label for="comment">Comment <span class="field__optional">(optional)</span></label>
+                <textarea class="input" id="comment" asp-for="Input.Comment" rows="4" maxlength="500"
+                          placeholder="Was it as described? Was the meetup easy?"
+                          aria-invalid="@(commentError != null ? "true" : "false")" aria-describedby="comment-error"></textarea>
+                @if (commentError != null) {<p class="field__error" id="comment-error">@commentError</p>}
+            </div>
+
+            <div class="form-actions">
+                <a class="btn btn--ghost" href="/listing?id=@listing.Id">Cancel</a>
+                <button type="submit" class="btn btn--primary">@(editing ? "Save review" : "Post review")</button>
+            </div>
+        </form>
+
+        @if (editing)
+        {
+            <form class="review-delete" method="post" asp-page-handler="Delete" asp-route-mode="edit"
+                  asp-route-id="@Model.Existing!.Id" data-confirm="Delete your review?">
+                <button type="submit" class="btn btn--danger btn--sm">Delete review</button>
+            </form>
+        }
+    </div>
+</section>

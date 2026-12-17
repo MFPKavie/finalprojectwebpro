@@ -1,0 +1,60 @@
+@page "/register"
+@model RegisterModel
+@{
+    ViewData["Title"] = "Sign up";
+    ViewData["Nav"] = "me";
+    var ms = ViewData.ModelState;
+    string? nameError = ms.ErrorFor("Input.Name");
+    string? emailError = ms.ErrorFor("Input.Email");
+    string? passwordError = ms.ErrorFor("Input.Password");
+    string? facultyError = ms.ErrorFor("Input.Faculty");
+}
+
+<section class="auth">
+    <div class="form-card">
+        <h1>Join the board</h1>
+        <p class="form-card__lead">One account to sell your old things and pick up someone else's.</p>
+
+        <form method="post" asp-page="/Register">
+            <div class="field">
+                <label for="name">Full name</label>
+                <input class="input" id="name" asp-for="Input.Name" autocomplete="name" required minlength="2" maxlength="80"
+                       aria-invalid="@(nameError != null ? "true" : "false")" aria-describedby="@(nameError != null ? "name-error" : null)">
+                @if (nameError != null) {<p class="field__error" id="name-error">@nameError</p>}
+            </div>
+
+            <div class="field">
+                <label for="email">Email</label>
+                <input class="input" id="email" asp-for="Input.Email" type="email" autocomplete="email" required maxlength="120"
+                       aria-invalid="@(emailError != null ? "true" : "false")" aria-describedby="@(emailError != null ? "email-error" : null)">
+                @if (emailError != null) {<p class="field__error" id="email-error">@emailError</p>}
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <input class="input" id="password" name="Input.Password" type="password" autocomplete="new-password"
+                       required minlength="8" maxlength="128" aria-invalid="@(passwordError != null ? "true" : "false")"
+                       aria-describedby="@(passwordError != null ? "password-error" : "password-hint")">
+                @if (passwordError != null)
+                {
+                    <p class="field__error" id="password-error">@passwordError</p>
+                }
+                else
+                {
+                    <p class="field__hint" id="password-hint">At least 8 characters.</p>
+                }
+            </div>
+
+            <div class="field">
+                <label for="faculty">Faculty <span class="field__optional">(optional)</span></label>
+                <input class="input" id="faculty" asp-for="Input.Faculty" maxlength="80"
+                       aria-invalid="@(facultyError != null ? "true" : "false")" aria-describedby="@(facultyError != null ? "faculty-error" : null)">
+                @if (facultyError != null) {<p class="field__error" id="faculty-error">@facultyError</p>}
+            </div>
+
+            <button type="submit" class="btn btn--primary btn--block">Create account</button>
+        </form>
+
+        <p class="form-card__switch">Already have an account? <a href="/login">Log in</a></p>
+    </div>
+</section>

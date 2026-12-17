@@ -1,0 +1,83 @@
+@page "/seller"
+@model SellerModel
+@{
+    var seller = Model.Seller;
+    ViewData["Title"] = seller.Name;
+    int n = Model.Listings.Count;
+}
+
+<section class="seller-head">
+    @if (seller.Avatar != null)
+    {
+        <img class="avatar avatar--xl" src="/photo/@seller.Avatar" alt="" width="112" height="112">
+    }
+    else
+    {
+        <span class="avatar avatar--xl" aria-hidden="true">@seller.Initial</span>
+    }
+    <div>
+        <h1 class="seller-head__name">@seller.Name</h1>
+        <p class="seller-head__meta">
+            @if (!string.IsNullOrEmpty(seller.Faculty)) {<text>@seller.Faculty &middot; </text>}
+            on Pass It On since @seller.SinceText
+        </p>
+        <p class="seller-head__rating">
+            @if (Model.ReviewCount > 0)
+            {
+                <span class="stars" role="img" aria-label="Average @Model.AvgRating out of 5 stars">@for (int s = 1; s <= 5; s++) {@(s <= Model.AvgStars ? "★" : "☆")}</span>
+                <strong>@Model.AvgRating</strong> <text>&middot;</text> @Model.ReviewCount@(Model.ReviewCount == 1 ? " review" : " reviews")
+            }
+            else
+            {
+                <text>No reviews yet</text>
+            }
+        </p>
+    </div>
+</section>
+
+<section class="board" aria-labelledby="seller-listings">
+    <div class="board__head">
+        <h2 id="seller-listings" class="section-title">On the board</h2>
+        <p class="board__count">@n@(n == 1 ? " listing" : " listings")</p>
+    </div>
+    @if (n == 0)
+    {
+        <p class="note-line">Nothing listed yet.</p>
+    }
+    else
+    {
+        <div class="grid">
+            @foreach (var l in Model.Listings)
+            {
+                <partial name="_ListingCard" model="l" />
+            }
+        </div>
+    }
+</section>
+
+<section class="board seller-reviews" aria-labelledby="seller-reviews">
+    <h2 id="seller-reviews" class="section-title">What buyers say</h2>
+    @if (Model.Reviews.Count == 0)
+    {
+        <p class="note-line">No reviews yet. Reviews appear here after a sale is finished.</p>
+    }
+    else
+    {
+        <div class="review-grid">
+            @foreach (var r in Model.Reviews)
+            {
+                <figure class="review">
+                    <p class="stars" role="img" aria-label="@r.Rating out of 5 stars">@r.Stars</p>
+                    @if (!string.IsNullOrEmpty(r.Comment))
+                    {
+                        <blockquote class="review__text">@r.Comment</blockquote>
+                    }
+                    <figcaption class="review__by">
+                        @r.ReviewerName bought
+                        <a href="/listing?id=@r.ListingId">@r.ListingTitle</a> &middot; @r.CreatedText
+                    </figcaption>
+                </figure>
+            }
+        </div>
+    }
+</section>

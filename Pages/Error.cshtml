@@ -1,0 +1,41 @@
+@page "/error/{code:int?}"
+@model ErrorModel
+@{
+    bool notFound = Model.Code == 404;
+    // 400 is what a POST gets when its anti-forgery token is missing or expired
+    bool notAllowed = Model.Code is 403 or 400;
+    ViewData["Title"] = notFound ? "Page not found" : notAllowed ? "Not allowed" : "Something went wrong";
+}
+
+<section class="empty-state">
+    @if (notFound)
+    {
+        <svg class="empty-state__doodle" viewBox="0 0 120 100" aria-hidden="true">
+            <path d="M28 24h64v58H28z" stroke-dasharray="6 6"/>
+            <path d="M46 52h28"/>
+            <circle class="pin" cx="60" cy="22" r="6"/>
+        </svg>
+        <h1>Page not found</h1>
+        <p>This flyer has been taken off the board.</p>
+    }
+    else
+    {
+        <svg class="empty-state__doodle" viewBox="0 0 120 100" aria-hidden="true">
+            <path d="M30 22h60l-4 64H34z"/>
+            <path d="M44 44l10 10M54 44 44 54M66 44l10 10M76 44 66 54M48 72c8-6 16-6 24 0"/>
+            <circle class="pin" cx="60" cy="20" r="6"/>
+        </svg>
+        @if (notAllowed)
+        {
+            <h1>Not allowed</h1>
+            <p>You can't do that here, or the form was open for too long.
+                Go back, reload the page and try again.</p>
+        }
+        else
+        {
+            <h1>Something went wrong</h1>
+            <p>Sorry, we could not finish that. Please try again in a moment.</p>
+        }
+    }
+    <a class="btn btn--primary" href="/">Back to the board</a>
+</section>

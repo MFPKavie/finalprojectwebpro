@@ -1,0 +1,107 @@
+@page "/dashboard"
+@model DashboardModel
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["Nav"] = "dashboard";
+}
+
+<h1 class="section-title">Hi, @User.Identity!.Name</h1>
+
+<section aria-labelledby="selling-title">
+    <h2 id="selling-title" class="dash-title">Selling</h2>
+    <div class="tiles">
+        <div class="tile"><p class="tile__label">Available</p><p class="tile__value">@Model.ByStatus["available"]</p></div>
+        <div class="tile"><p class="tile__label">Reserved</p><p class="tile__value">@Model.ByStatus["reserved"]</p></div>
+        <div class="tile"><p class="tile__label">Sold</p><p class="tile__value">@Model.ByStatus["sold"]</p></div>
+        <div class="tile tile--accent"><p class="tile__label">Total earned</p><p class="tile__value">@Model.Earned</p></div>
+        <div class="tile">
+            <p class="tile__label">Average rating</p>
+            @if (Model.ReviewCount > 0)
+            {
+                <p class="tile__value">@Model.AvgRating<span class="tile__unit"> / 5</span></p>
+                <p class="tile__note">@Model.ReviewCount@(Model.ReviewCount == 1 ? " review" : " reviews")</p>
+            }
+            else
+            {
+                <p class="tile__value tile__value--muted">&ndash;</p><p class="tile__note">No reviews yet</p>
+            }
+        </div>
+    </div>
+</section>
+
+<section aria-labelledby="buying-title">
+    <h2 id="buying-title" class="dash-title">Buying</h2>
+    <div class="tiles">
+        <div class="tile"><p class="tile__label">Things bought</p><p class="tile__value">@Model.Bought</p></div>
+        <div class="tile"><p class="tile__label">Total spent</p><p class="tile__value">@Model.Spent</p></div>
+    </div>
+    <p class="dash-links">
+        <a class="btn btn--ghost btn--sm" href="/offers">Your offers</a>
+        <a class="btn btn--ghost btn--sm" href="/seller?id=@User.Id()">Your seller page</a>
+        <a class="btn btn--primary btn--sm" href="/listing/new">Sell something</a>
+    </p>
+</section>
+
+@if (User.IsAdmin())
+{
+    <section class="dash-admin" aria-labelledby="admin-title">
+        <h2 id="admin-title" class="section-title">Admin overview</h2>
+        <div class="tiles">
+            <a class="tile tile--link" href="/admin/reports">
+                <p class="tile__label">Open reports</p><p class="tile__value">@Model.OpenReports</p>
+            </a>
+        </div>
+
+        <div class="dash-tables">
+            <div class="panel">
+                <h3 class="panel__title">Listings per category</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr><th scope="col">Category</th><th scope="col" class="data-table__bar-col">Listings</th><th scope="col" class="num">Available</th><th scope="col" class="num">Sold</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cat in Model.CategoryStats)
+                        {
+                            <tr>
+                                <th scope="row">@cat.Name</th>
+                                <td class="data-table__bar-col">
+                                    <span class="bar">
+                                        <span class="bar__fill" style="width: @(cat.ListingCount * 100 / Model.MaxCategoryCount)%"></span>
+                                        <span class="bar__value">@cat.ListingCount</span>
+                                    </span>
+                                </td>
+                                <td class="num">@cat.AvailableCount</td>
+                                <td class="num">@cat.SoldCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel">
+                <h3 class="panel__title">Active sellers <span class="panel__sub">(2 or more listings)</span></h3>
+                @if (Model.ActiveSellers.Count == 0)
+                {
+                    <p class="note-line">No seller has 2 listings yet.</p>
+                }
+                else
+                {
+                    <table class="data-table">
+                        <thead><tr><th scope="col">Seller</th><th scope="col" class="num">Listings</th><th scope="col" class="num">Sold</th></tr></thead>
+                        <tbody>
+                            @foreach (var s in Model.ActiveSellers)
+                            {
+                                <tr>
+                                    <th scope="row"><a href="/seller?id=@s.Id">@s.Name</a>
+                                        @if (!string.IsNullOrEmpty(s.Faculty)) {<span class="data-table__sub">@s.Faculty</span>}</th>
+                                    <td class="num">@s.ListingCount</td>
+                                    <td class="num">@s.SoldCount</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </section>
+}
